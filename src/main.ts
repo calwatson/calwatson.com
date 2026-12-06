@@ -13,34 +13,36 @@ import "./styles/modal.css";
 import "./styles/mobile.css";
 
 import { initAnalytics } from "./analytics.ts";
-import { copy, groupOf, links, nodes } from "./data/graph.ts";
-import { groups } from "./data/graph.ts";
+import { copy, groupOf, groups, links, nodeById, nodes } from "./data/graph.ts";
 import { buildLayout, relayout, type LayoutResult } from "./graph/layout.ts";
 import { createSvg, drawGraph } from "./graph/render.ts";
-import { firstSearchMatch, wireInteraction, type GraphController } from "./graph/interaction.ts";
+import { firstSearchMatch, wireInteraction } from "./graph/interaction.ts";
 import { mountChips } from "./ui/chips.ts";
 import { mountContactModal } from "./ui/contact-modal.ts";
 import { mountPanel } from "./ui/panel.ts";
 import { mountSearch } from "./ui/search.ts";
 import { debounce, isPhoneViewport } from "./util.ts";
-import type { GraphNode } from "./graph/types.ts";
 import type { GroupId } from "./graph/types.ts";
 
 initAnalytics();
 
-const canvas = document.getElementById("graph");
-const panelEl = document.getElementById("panel");
-const chipsEl = document.getElementById("chips");
-const searchEl = document.getElementById("search") as HTMLInputElement | null;
-const sayHi = document.getElementById("say-hi");
-const dialog = document.getElementById("contact") as HTMLDialogElement | null;
+function requireElement<T extends HTMLElement>(id: string, ctor: abstract new () => T): T {
+  const el = document.getElementById(id);
+  if (!(el instanceof ctor)) {
+    throw new Error(`Missing shell element: #${id}`);
+  }
+  return el;
+}
+
+const canvas = requireElement("graph", HTMLElement);
+const panelEl = requireElement("panel", HTMLElement);
+const chipsEl = requireElement("chips", HTMLElement);
+const searchEl = document.getElementById("search");
+const sayHi = requireElement("say-hi", HTMLElement);
+const dialog = requireElement("contact", HTMLDialogElement);
 const zoomIn = document.getElementById("zoom-in");
 const zoomOut = document.getElementById("zoom-out");
 const zoomReset = document.getElementById("zoom-reset");
-
-if (!canvas || !panelEl || !chipsEl || !dialog || !sayHi) {
-  throw new Error("Missing shell elements");
-}
 
 function syncFrameHeight(): void {
   const viewport = window.visualViewport;
@@ -57,39 +59,18 @@ if (isPhoneViewport()) {
   }
 }
 
-function requireNode(id: string): GraphNode {
-  const node = nodes.find((n) => n.id === id);
-  if (!node) throw new Error(`Unknown node ${id}`);
-  return node;
-}
-
 const modal = mountContactModal(dialog);
-// Closed over by the panel before `wireInteraction` assigns it.
-// eslint-disable-next-line prefer-const -- single assignment, but it has to stay `let`
-let graph!: GraphController;
 let layout: LayoutResult = buildLayout(nodes, links, canvas.clientWidth, canvas.clientHeight);
 const handles = createSvg(canvas);
 drawGraph(handles, layout);
 
-const panel = mountPanel(
-  panelEl,
-  () => graph.selectNode(null),
-  (id) => {
-    graph.revealGroup(groupOf(requireNode(id)));
-    chips.sync(graph.hiddenGroups());
-    graph.selectNode(id);
-    graph.reveal(id);
-  },
-  () => modal.open(sayHi),
-);
-
-graph = wireInteraction(handles, layout, initialHidden, {
+const graph = wireInteraction(handles, layout, initialHidden, {
   onSelect: (id) => {
     if (!id) {
       panel.renderIntro();
       return;
     }
-    const node = requireNode(id);
+    const node = nodeById(id);
     graph.revealGroup(groupOf(node));
     chips.sync(graph.hiddenGroups());
     panel.renderNode(node, false);
@@ -98,11 +79,11 @@ graph = wireInteraction(handles, layout, initialHidden, {
   onHover: (id) => {
     if (!window.matchMedia("(hover: hover)").matches) return;
     if (id) {
-      panel.renderNode(requireNode(id), graph.selectedId() !== id);
+      panel.renderNode(nodeById(id), graph.selectedId() !== id);
       return;
     }
     const selected = graph.selectedId();
-    if (selected) panel.renderNode(requireNode(selected), false);
+    if (selected) panel.renderNode(nodeById(selected), false);
     else panel.renderIntro();
   },
   panelHeight: () => panel.height(),
@@ -113,7 +94,19 @@ const chips = mountChips(chipsEl, graph.hiddenGroups(), (group, pressed) => {
   chips.sync(graph.hiddenGroups());
 });
 
-if (searchEl) {
+const panel = mountPanel(
+  panelEl,
+  () => graph.selectNode(null),
+  (id) => {
+    graph.revealGroup(groupOf(nodeById(id)));
+    chips.sync(graph.hiddenGroups());
+    graph.selectNode(id);
+    graph.reveal(id);
+  },
+  () => modal.open(sayHi),
+);
+
+if (searchEl instanceof HTMLInputElement) {
   mountSearch(
     searchEl,
     (value) => graph.setSearch(value),
@@ -134,7 +127,6 @@ let lastH = canvas.clientHeight;
 let fitFrame = 0;
 
 function canvasSize(): { w: number; h: number } {
-  if (!canvas) return { w: 0, h: 0 };
   return { w: canvas.clientWidth, h: canvas.clientHeight };
 }
 
