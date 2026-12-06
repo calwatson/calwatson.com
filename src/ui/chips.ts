@@ -1,5 +1,6 @@
 import { countByGroup, groups } from "../data/graph.ts";
 import { CHIP_ORDER, type GroupId } from "../graph/types.ts";
+import { escapeHtml } from "../util.ts";
 import { mentionsRosterJoy, rosterJoyHref } from "./rosterjoy-link.ts";
 
 export function mountChips(
@@ -22,7 +23,7 @@ export function mountChips(
       btn.type = "button";
       btn.className = `chip chip-${group}`;
       btn.setAttribute("aria-pressed", on ? "true" : "false");
-      btn.innerHTML = `<span class="glyph glyph-${group}"></span><span>${escapeText(def.label)}</span> <em>${count}</em>`;
+      btn.innerHTML = `<span class="glyph glyph-${group}"></span><span>${escapeHtml(def.label)}</span> <em>${count}</em>`;
       btn.addEventListener("click", () => {
         const next = btn.getAttribute("aria-pressed") !== "true";
         onToggle(group, next);
@@ -69,8 +70,4 @@ export function mountChips(
       }
     },
   };
-}
-
-function escapeText(value: string): string {
-  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
