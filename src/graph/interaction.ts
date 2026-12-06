@@ -177,7 +177,7 @@ export function wireInteraction(
     if (!svgEl) return;
     const box = svgEl.getBoundingClientRect();
     if (box.width < 10 || box.height < 10) return;
-    const t = fitTransform(layout, hidden, box, bottomInset(), zoomBehavior);
+    const t = fitTransform(layout, hidden, box, bottomInset());
     currentK = t.k;
     applyZoomTransform(t, duration);
   }

@@ -10,8 +10,7 @@ import {
   type SimulationNodeDatum,
 } from "d3-force";
 import { typeStyles } from "../data/graph.ts";
-import type { GraphLink, GraphNode, NodeType } from "./types.ts";
-import { LEAF_TYPES } from "./types.ts";
+import { LEAF_TYPES, type GraphLink, type GraphNode, type NodeType } from "./types.ts";
 import { clamp, mulberry32 } from "../util.ts";
 
 export interface LayoutNode extends GraphNode, SimulationNodeDatum {
@@ -57,7 +56,11 @@ function chargeFor(type: NodeType, s2: number): number {
   return -190 * s2;
 }
 
-export function measureCanvas(width: number, height: number): LayoutMetrics {
+export function measureCanvas(
+  width: number,
+  height: number,
+  viewportWidth = typeof window === "undefined" ? width : window.innerWidth,
+): LayoutMetrics {
   const w = Math.max(280, width);
   const h = Math.max(300, height);
   return {
@@ -65,7 +68,7 @@ export function measureCanvas(width: number, height: number): LayoutMetrics {
     height: h,
     scale: clamp(Math.min(w / 1000, h / 700), 0.68, 1.4),
     portrait: h > 1.05 * w,
-    compact: window.innerWidth <= 899 || w < 700,
+    compact: viewportWidth <= 899 || w < 700,
   };
 }
 
@@ -189,8 +192,9 @@ export function buildLayout(
   graphLinks: GraphLink[],
   width: number,
   height: number,
+  viewportWidth?: number,
 ): LayoutResult {
-  const metrics = measureCanvas(width, height);
+  const metrics = measureCanvas(width, height, viewportWidth);
   const { scale: S, portrait } = metrics;
   const s2 = S * S;
 
@@ -244,8 +248,13 @@ export function buildLayout(
   return { nodes, links, metrics, simulation };
 }
 
-export function relayout(result: LayoutResult, width: number, height: number): LayoutResult {
-  const next = measureCanvas(width, height);
+export function relayout(
+  result: LayoutResult,
+  width: number,
+  height: number,
+  viewportWidth?: number,
+): LayoutResult {
+  const next = measureCanvas(width, height, viewportWidth);
   result.metrics = next;
   targetsFor(result.nodes, next);
   const { scale: S, portrait } = next;

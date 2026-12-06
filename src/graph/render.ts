@@ -9,13 +9,18 @@ import {
   symbolWye,
   type SymbolType,
 } from "d3-shape";
-import { zoomIdentity, type ZoomBehavior, type ZoomTransform } from "d3-zoom";
+import { zoomIdentity, type ZoomTransform } from "d3-zoom";
 import { groups, typeStyles } from "../data/graph.ts";
 import { mentionsRosterJoy, rosterJoyHref } from "../ui/rosterjoy-link.ts";
-import type { GroupId, ShapeKind } from "./types.ts";
-import { LEAF_TYPES } from "./types.ts";
+import { LEAF_TYPES, type GroupId, type NodeType, type ShapeKind } from "./types.ts";
 import type { LayoutLink, LayoutNode, LayoutResult } from "./layout.ts";
 import { prefersReducedMotion } from "../util.ts";
+
+export const MIN_HIT_RADIUS = 17;
+
+export function hitRadius(type: NodeType): number {
+  return Math.max(typeStyles[type].r + 4, MIN_HIT_RADIUS);
+}
 
 const SHAPES: Record<ShapeKind, SymbolType> = {
   circle: symbolCircle,
@@ -152,7 +157,7 @@ export function drawGraph(handles: RenderHandles, layout: LayoutResult): void {
 
   nodeSel
     .select(".hit")
-    .attr("r", (d) => Math.max(typeStyles[d.type].r + 4, 17))
+    .attr("r", (d) => hitRadius(d.type))
     .attr("fill", "transparent");
 
   nodeSel
@@ -289,9 +294,8 @@ export function visibleBounds(
 export function fitTransform(
   layout: LayoutResult,
   hidden: ReadonlySet<GroupId>,
-  canvas: DOMRect,
+  canvas: Pick<DOMRect, "width" | "height">,
   bottomInset: number,
-  zoomBehavior: ZoomBehavior<SVGSVGElement, unknown>,
 ): ZoomTransform {
   const bounds = visibleBounds(layout, hidden);
   if (!bounds) return zoomIdentity;
@@ -305,7 +309,6 @@ export function fitTransform(
   const cy = (bounds.minY + bounds.maxY) / 2;
   const tx = canvas.width / 2 - k * cx;
   const ty = (canvas.height - bottomInset) / 2 - k * cy;
-  void zoomBehavior;
   return zoomIdentity.translate(tx, ty).scale(k);
 }
 
