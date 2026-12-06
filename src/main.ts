@@ -21,18 +21,10 @@ import { mountChips } from "./ui/chips.ts";
 import { mountContactModal } from "./ui/contact-modal.ts";
 import { mountPanel } from "./ui/panel.ts";
 import { mountSearch } from "./ui/search.ts";
-import { debounce, isPhoneViewport } from "./util.ts";
+import { debounce, isPhoneViewport, requireElement } from "./util.ts";
 import type { GroupId } from "./graph/types.ts";
 
 initAnalytics();
-
-function requireElement<T extends HTMLElement>(id: string, ctor: abstract new () => T): T {
-  const el = document.getElementById(id);
-  if (!(el instanceof ctor)) {
-    throw new Error(`Missing shell element: #${id}`);
-  }
-  return el;
-}
 
 const canvas = requireElement("graph", HTMLElement);
 const panelEl = requireElement("panel", HTMLElement);

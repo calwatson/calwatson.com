@@ -30,6 +30,30 @@ export function isPhoneViewport(width = window.innerWidth): boolean {
   return width <= PHONE_MAX_WIDTH;
 }
 
+export function requireElement<T extends Element>(
+  id: string,
+  ctor: abstract new () => T,
+  root: Pick<Document, "getElementById"> = document,
+): T {
+  const el = root.getElementById(id);
+  if (!(el instanceof ctor)) {
+    throw new Error(`Missing required element: #${id}`);
+  }
+  return el;
+}
+
+export function requireSelector<T extends Element>(
+  root: Pick<ParentNode, "querySelector">,
+  selector: string,
+  ctor: abstract new () => T,
+): T {
+  const el = root.querySelector(selector);
+  if (!(el instanceof ctor)) {
+    throw new Error(`Missing required element: ${selector}`);
+  }
+  return el;
+}
+
 export function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
   return () => {
