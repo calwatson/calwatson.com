@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { CONTACT } from "../../src/config.ts";
 
-const ADDRESS = "hello@calwatson.com";
+const ADDRESS = `${CONTACT.user}@${CONTACT.host}`;
 
 test("page loads without console errors or third-party requests", async ({ page }) => {
   const errors: string[] = [];

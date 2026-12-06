@@ -1,4 +1,4 @@
-/** Placeholder only. Assembled into a mailto at click time; never written into the DOM beforehand. */
+// Placeholder address; replace with Cal's confirmed contact email.
 export const CONTACT = {
   user: "hello",
   host: "calwatson.com",
