@@ -65,10 +65,8 @@ test("phone connection reveals a hidden group", async ({ page }, testInfo) => {
 
 test("say hi builds a RosterJoy mailto", async ({ page }) => {
   await page.addInitScript(() => {
-    Object.defineProperty(window, "__mailto", { value: "", writable: true, configurable: true });
     const original = Location.prototype.assign;
     Location.prototype.assign = function assign(url: string | URL) {
-      (window as unknown as { __mailto: string }).__mailto = String(url);
       if (String(url).startsWith("mailto:")) return;
       return original.call(this, url);
     };
@@ -119,10 +117,11 @@ test("shell and svg fill the viewport height", async ({ page }) => {
     };
   });
   expect(sizes).not.toBeNull();
-  expect(sizes!.leftoverBelowApp).toBeLessThanOrEqual(1);
-  expect(Math.abs(sizes!.appHeight - sizes!.innerHeight)).toBeLessThanOrEqual(1);
-  expect(sizes!.svgGap).toBeLessThanOrEqual(1);
-  expect(sizes!.canvasHeight).toBeGreaterThan(200);
+  if (!sizes) throw new Error("Missing shell/svg measurements");
+  expect(sizes.leftoverBelowApp).toBeLessThanOrEqual(1);
+  expect(Math.abs(sizes.appHeight - sizes.innerHeight)).toBeLessThanOrEqual(1);
+  expect(sizes.svgGap).toBeLessThanOrEqual(1);
+  expect(sizes.canvasHeight).toBeGreaterThan(200);
 });
 
 test("graph refits when viewport height changes", async ({ page }, testInfo) => {
@@ -157,11 +156,12 @@ test("graph refits when viewport height changes", async ({ page }, testInfo) => 
     };
   });
   expect(short).not.toBeNull();
-  expect(short!.appHeight).toBeCloseTo(short!.innerHeight, 0);
-  expect(Math.abs(short!.svgHeight - short!.canvasHeight)).toBeLessThanOrEqual(1);
-  expect(short!.spaceBelow).toBeGreaterThanOrEqual(-8);
-  expect(short!.spaceAbove).toBeGreaterThanOrEqual(-8);
-  expect(short!.fillY).toBeGreaterThan(0.55);
+  if (!short) throw new Error("Missing short viewport measurements");
+  expect(short.appHeight).toBeCloseTo(short.innerHeight, 0);
+  expect(Math.abs(short.svgHeight - short.canvasHeight)).toBeLessThanOrEqual(1);
+  expect(short.spaceBelow).toBeGreaterThanOrEqual(-8);
+  expect(short.spaceAbove).toBeGreaterThanOrEqual(-8);
+  expect(short.fillY).toBeGreaterThan(0.55);
 
   await page.setViewportSize({ width: 1440, height: 1100 });
   await page.waitForTimeout(500);
@@ -188,11 +188,12 @@ test("graph refits when viewport height changes", async ({ page }, testInfo) => 
     };
   });
   expect(tall).not.toBeNull();
-  expect(tall!.appHeight).toBeCloseTo(tall!.innerHeight, 0);
-  expect(Math.abs(tall!.svgHeight - tall!.canvasHeight)).toBeLessThanOrEqual(1);
-  expect(tall!.svgHeight).toBeGreaterThan(short!.svgHeight + 200);
-  expect(tall!.spaceBelow).toBeGreaterThanOrEqual(-8);
-  expect(tall!.fillY).toBeGreaterThan(0.55);
+  if (!tall) throw new Error("Missing tall viewport measurements");
+  expect(tall.appHeight).toBeCloseTo(tall.innerHeight, 0);
+  expect(Math.abs(tall.svgHeight - tall.canvasHeight)).toBeLessThanOrEqual(1);
+  expect(tall.svgHeight).toBeGreaterThan(short.svgHeight + 200);
+  expect(tall.spaceBelow).toBeGreaterThanOrEqual(-8);
+  expect(tall.fillY).toBeGreaterThan(0.55);
 });
 
 test("RosterJoy mentions link without nofollow", async ({ page }, testInfo) => {
