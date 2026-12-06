@@ -15,8 +15,19 @@ export function prefersReducedMotion(): boolean {
   return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-export function isPhoneViewport(): boolean {
-  return window.innerWidth <= 899;
+export const PHONE_MAX_WIDTH = 899;
+
+export function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+export function isPhoneViewport(width = window.innerWidth): boolean {
+  return width <= PHONE_MAX_WIDTH;
 }
 
 export function mulberry32(seed: number): () => number {

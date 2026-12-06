@@ -1,6 +1,6 @@
-import { copy, groupOf, incoming, nodeById, outgoing } from "../data/graph.ts";
-import { groups } from "../data/graph.ts";
+import { copy, groupOf, groups, incoming, nodeById, outgoing } from "../data/graph.ts";
 import type { GraphNode } from "../graph/types.ts";
+import { escapeHtml, isPhoneViewport } from "../util.ts";
 import { linkifyRosterJoy, mentionsRosterJoy } from "./rosterjoy-link.ts";
 
 export interface PanelHandles {
@@ -18,7 +18,7 @@ export function mountPanel(
 ): PanelHandles {
   function renderIntro(): void {
     root.dataset.state = "intro";
-    const phone = window.innerWidth <= 899;
+    const phone = isPhoneViewport();
     const body = phone ? copy.introPhone : copy.introBody;
     const title = phone ? "" : `<h2 class="panel-title">${linkifyRosterJoy(copy.introTitle)}</h2>`;
     root.innerHTML = `
@@ -37,7 +37,7 @@ export function mountPanel(
     const actions: string[] = [];
     if (node.url) {
       actions.push(
-        `<a class="panel-action" href="${escapeAttr(node.url)}" target="_blank" rel="noopener">${escapeHtml(node.urlLabel ?? copy.visit)}</a>`,
+        `<a class="panel-action" href="${escapeHtml(node.url)}" target="_blank" rel="noopener">${escapeHtml(node.urlLabel ?? copy.visit)}</a>`,
       );
     }
     if (node.type === "invite") {
@@ -124,18 +124,6 @@ function connectionRow(row: { id: string; label: string; rel: string; context: s
         dataId: row.id,
       })
     : "";
-  const name = linked ? ` aria-label="${escapeAttr(`${row.rel} ${row.label}`)}"` : "";
-  return `<li><button type="button" class="conn" data-id="${escapeAttr(row.id)}"${name}><span class="conn-rel">${escapeHtml(row.rel)}</span>${label}</button>${brand}</li>`;
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-function escapeAttr(value: string): string {
-  return escapeHtml(value);
+  const name = linked ? ` aria-label="${escapeHtml(`${row.rel} ${row.label}`)}"` : "";
+  return `<li><button type="button" class="conn" data-id="${escapeHtml(row.id)}"${name}><span class="conn-rel">${escapeHtml(row.rel)}</span>${label}</button>${brand}</li>`;
 }
