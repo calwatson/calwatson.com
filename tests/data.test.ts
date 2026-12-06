@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { CONTACT } from "../src/config.ts";
 import graph from "../src/data/graph.data.json" with { type: "json" };
 import { adjacency, byId } from "../src/data/graph.ts";
 import type { GraphData, NodeType } from "../src/graph/types.ts";
 
 const data = graph as GraphData;
 const html = readFileSync(resolve("index.html"), "utf8");
+
+function extractPlainSection(source: string): string {
+  const match = source.match(/<section\b[^>]*\bid="plain"[^>]*>([\s\S]*?)<\/section>/);
+  expect(match, 'missing <section id="plain"> in index.html').not.toBeNull();
+  return (match?.[1] ?? "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+}
 
 describe("graph data integrity", () => {
   it("has 45 nodes and 52 links", () => {
@@ -62,11 +69,23 @@ describe("graph data integrity", () => {
     expect(seen.size).toBe(data.nodes.length);
   });
 
-  it("embeds org, school, arc, and product labels in the plaintext section", () => {
+  it("embeds org, school, arc, and product labels in the #plain section", () => {
+    const plain = extractPlainSection(html);
     for (const node of data.nodes) {
-      if (node.type === "org" || node.type === "school" || node.type === "arc" || node.type === "product") {
-        expect(html.includes(node.label), node.label).toBe(true);
+      if (
+        node.type === "org" ||
+        node.type === "school" ||
+        node.type === "arc" ||
+        node.type === "product"
+      ) {
+        expect(plain.includes(node.label), node.label).toBe(true);
       }
     }
+  });
+
+  it("keeps the contact address and mailto links out of index.html", () => {
+    const address = `${CONTACT.user}@${CONTACT.host}`;
+    expect(html).not.toContain(address);
+    expect(html.toLowerCase()).not.toContain("mailto:");
   });
 });
