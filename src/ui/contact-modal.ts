@@ -1,5 +1,6 @@
 import { CONTACT } from "../config.ts";
 import { copy } from "../data/graph.ts";
+import { requireSelector } from "../util.ts";
 
 export interface ContactModal {
   open: (opener: HTMLElement) => void;
@@ -8,9 +9,7 @@ export interface ContactModal {
 
 export function mountContactModal(dialog: HTMLDialogElement): ContactModal {
   let opener: HTMLElement | null = null;
-  const queried = dialog.querySelector("form");
-  if (!queried) throw new Error("Contact form missing");
-  const contactForm: HTMLFormElement = queried;
+  const contactForm = requireSelector(dialog, "form", HTMLFormElement);
   const status = dialog.querySelector<HTMLElement>("[data-status]");
   const closeBtn = dialog.querySelector<HTMLButtonElement>("[data-close-modal]");
 

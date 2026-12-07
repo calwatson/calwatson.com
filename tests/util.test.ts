@@ -1,7 +1,25 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { PHONE_MAX_WIDTH, clamp, escapeHtml, isPhoneViewport, mulberry32 } from "../src/util.ts";
+import {
+  PHONE_MAX_WIDTH,
+  clamp,
+  escapeHtml,
+  isPhoneViewport,
+  mulberry32,
+  requireElement,
+  requireSelector,
+} from "../src/util.ts";
+
+function collectTsFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = resolve(dir, entry.name);
+    if (entry.isDirectory()) out.push(...collectTsFiles(full));
+    else if (entry.name.endsWith(".ts")) out.push(full);
+  }
+  return out.sort();
+}
 
 describe("shared utilities", () => {
   it("escapes HTML text and attribute characters", () => {
@@ -26,13 +44,44 @@ describe("shared utilities", () => {
     const b = mulberry32(1);
     expect([a(), a(), a()]).toEqual([b(), b(), b()]);
   });
+
+  it("narrows required DOM elements by id or selector", () => {
+    class FakeBase {}
+    class FakeForm extends FakeBase {}
+    const form = new FakeForm();
+
+    const byIdRoot = {
+      getElementById: (id: string) =>
+        id === "contact-form" ? (form as unknown as HTMLElement) : null,
+    };
+    const bySelectorRoot = {
+      querySelector: (selector: string) =>
+        selector === "form" ? (form as unknown as Element) : null,
+    };
+
+    expect(
+      requireElement("contact-form", FakeForm as unknown as abstract new () => Element, byIdRoot),
+    ).toBe(form);
+    expect(() =>
+      requireElement("missing", FakeForm as unknown as abstract new () => Element, byIdRoot),
+    ).toThrow("Missing required element: #missing");
+
+    expect(
+      requireSelector(bySelectorRoot, "form", FakeForm as unknown as abstract new () => Element),
+    ).toBe(form);
+    expect(() =>
+      requireSelector(bySelectorRoot, "button", FakeForm as unknown as abstract new () => Element),
+    ).toThrow("Missing required element: button");
+  });
 });
 
 describe("no duplicated UI helpers", () => {
+  const srcDir = resolve("src");
   const uiDir = resolve("src/ui");
   const uiFiles = readdirSync(uiDir)
     .filter((name) => name.endsWith(".ts"))
     .sort();
+  const srcFiles = collectTsFiles(srcDir).filter((file) => file !== resolve("src/util.ts"));
 
   it("does not re-declare HTML escaping helpers in src/ui (use escapeHtml from src/util.ts)", () => {
     const offenders = uiFiles.filter((name) => {
@@ -50,5 +99,32 @@ describe("no duplicated UI helpers", () => {
     expect(offenders, "Import isPhoneViewport from src/util.ts instead of comparing 899").toEqual(
       [],
     );
+  });
+
+  it("does not re-declare requireElement/requireSelector outside src/util.ts", () => {
+    const localHelpers = srcFiles
+      .filter((file) =>
+        /\bfunction\s+require(?:Element|Selector)\b/.test(readFileSync(file, "utf8")),
+      )
+      .map((file) => relative(srcDir, file));
+    expect(
+      localHelpers,
+      "Import requireElement/requireSelector from src/util.ts instead of re-declaring locally",
+    ).toEqual([]);
+  });
+
+  it("uses requireElement/requireSelector instead of manual query + throw nullability guards", () => {
+    const nullabilityWorkarounds = srcFiles
+      .filter((file) => {
+        const source = readFileSync(file, "utf8");
+        return /const\s+(\w+)\s*=\s*[^;\n]+\.(?:querySelector|getElementById)\([^)]*\)[^;\n]*;[\s\S]{0,800}if\s*\(\s*!\1\b[^)]*\)\s*\{?\s*throw\b/.test(
+          source,
+        );
+      })
+      .map((file) => relative(srcDir, file));
+    expect(
+      nullabilityWorkarounds,
+      "Use requireElement() or requireSelector() from src/util.ts instead of manual query + throw nullability guards",
+    ).toEqual([]);
   });
 });
