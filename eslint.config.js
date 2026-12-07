@@ -16,10 +16,12 @@ export default tseslint.config(
   prettier,
   {
     rules: {
+      "@typescript-eslint/no-non-null-assertion": "error",
       "@typescript-eslint/no-unused-vars": [
         "error",
         { argsIgnorePattern: "^_", varsIgnorePattern: "^_" },
       ],
+      "no-duplicate-imports": "error",
       "no-restricted-imports": [
         "error",
         {
