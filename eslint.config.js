@@ -8,6 +8,24 @@ const d3Restriction = {
     "Import modular d3-* packages (d3-force, d3-selection, d3-zoom, d3-drag, d3-shape, d3-transition, d3-array), never the monolithic d3 bundle.",
 };
 
+const definiteAssignmentRestriction = {
+  selector: "VariableDeclarator[definite=true]",
+  message:
+    "Avoid definite-assignment `let x!:` bindings; reorder initialization so the binding can be `const` without suppressing prefer-const.",
+};
+
+const domEventTypeName =
+  "/^(?:Element|HTMLElement|SVGElement|HTML\\w+Element|SVG\\w+Element|Event|MouseEvent|PointerEvent|KeyboardEvent|TouchEvent|Node)$/";
+
+const domEventAssertionRestriction = {
+  selector: [
+    `TSAsExpression > TSTypeReference.typeAnnotation > Identifier.typeName[name=${domEventTypeName}]`,
+    `TSAsExpression > TSUnionType.typeAnnotation > TSTypeReference > Identifier.typeName[name=${domEventTypeName}]`,
+  ].join(", "),
+  message:
+    "Avoid DOM/Event `as` casts; narrow with `instanceof` or use requireElement()/requireSelector() from src/util.ts.",
+};
+
 export default tseslint.config(
   { ignores: ["dist", "node_modules", "playwright-report", "test-results"] },
   { linterOptions: { reportUnusedDisableDirectives: "error" } },
@@ -35,13 +53,16 @@ export default tseslint.config(
           ],
         },
       ],
+      "no-restricted-syntax": ["error", definiteAssignmentRestriction],
+    },
+  },
+  {
+    files: ["src/**/*.ts"],
+    rules: {
       "no-restricted-syntax": [
         "error",
-        {
-          selector: "VariableDeclarator[definite=true]",
-          message:
-            "Avoid definite-assignment `let x!:` bindings; reorder initialization so the binding can be `const` without suppressing prefer-const.",
-        },
+        definiteAssignmentRestriction,
+        domEventAssertionRestriction,
       ],
     },
   },
