@@ -40,9 +40,7 @@
     top: 8px;
     bottom: auto;
   }
-}
 
-@media (max-width: 899px) {
   .brand h1 {
     font-size: 1.35rem;
   }
