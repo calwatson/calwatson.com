@@ -70,8 +70,10 @@ export function wireInteraction(
 
   const nodeDrag = drag<SVGGElement, LayoutNode>()
     .filter((event: Event) => {
-      if ("ctrlKey" in event && (event as MouseEvent).ctrlKey) return false;
-      if ("button" in event && (event as MouseEvent).button) return false;
+      if (event instanceof MouseEvent && (event.ctrlKey || event.button)) return false;
+      if (typeof TouchEvent !== "undefined" && event instanceof TouchEvent && event.ctrlKey) {
+        return false;
+      }
       const target = event.target;
       if (target instanceof Element && target.closest("a")) return false;
       return true;
@@ -145,9 +147,8 @@ export function wireInteraction(
       }
     });
 
-  handles.svg.on("click", (event) => {
-    const target = event.target as Element;
-    if (target.closest(".node")) return;
+  handles.svg.on("click", (event: Event) => {
+    if (event.target instanceof Element && event.target.closest(".node")) return;
     selectNode(null);
   });
 
