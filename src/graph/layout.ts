@@ -11,7 +11,7 @@ import {
 } from "d3-force";
 import { typeStyles } from "../data/graph.ts";
 import { LEAF_TYPES, type GraphLink, type GraphNode, type NodeType } from "./types.ts";
-import { clamp, mulberry32 } from "../util.ts";
+import { clamp, isPhoneViewport, mulberry32 } from "../util.ts";
 
 export interface LayoutNode extends GraphNode, SimulationNodeDatum {
   x: number;
@@ -68,7 +68,7 @@ export function measureCanvas(
     height: h,
     scale: clamp(Math.min(w / 1000, h / 700), 0.68, 1.4),
     portrait: h > 1.05 * w,
-    compact: viewportWidth <= 899 || w < 700,
+    compact: isPhoneViewport(viewportWidth) || w < 700,
   };
 }
 
